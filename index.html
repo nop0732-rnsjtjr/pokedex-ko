@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포켓몬 한국어 도감</title>
+<meta name="claude:search" content="한국어 포켓몬 도감 겸 개체값 계산기. 포켓몬·기술·특성·타입·용어를 한글, 영어, 초성, 도감번호로 검색하면 종족값, 진화 계통과 조건, 타입 상성, 기술의 위력과 효과 배율, 특성 설명을 바로 보여 준다. 빨간 도감 같은 화면에 레벨·성격·노력치·실수치를 넣으면 개체값 범위를 계산한다.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#140b0a);--card:light-dark(#f6f3f0,#221412);--line:light-dark(#e4ddd8,#3a2522);--ink:light-dark(#1b1515,#f4ecea);--mute:light-dark(#6b5f5c,#b9a8a4);--red:#e3350d;--redd:light-dark(#b52608,#ff6a45);--yel:#ffcb05}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--red);color:#fff;position:relative}
+header h1{font-size:clamp(32px,5vw,50px)}
+header p{margin:8px 0 18px;max-width:60ch;color:#ffe9e2}
+.sbox{position:relative;max-width:760px}
+#q{width:100%;font:inherit;font-size:18px;padding:14px 18px;border-radius:14px;border:3px solid #1b1515;background:#fff;color:#1b1515;min-height:54px}
+#q:focus{outline:3px solid var(--yel);outline-offset:2px}
+#res{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;background:var(--bg);color:var(--ink);border:2px solid #1b1515;border-radius:14px;max-height:min(60vh,460px);overflow:auto;display:none;box-shadow:0 12px 30px #0005}
+#res.on{display:block}
+#res button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;color:inherit;cursor:pointer;min-height:44px}
+#res button:hover,#res button.sel{background:var(--card)}
+#res small{color:var(--mute);margin-left:auto;white-space:nowrap}
+.kind{font-size:13px;padding:1px 8px;border-radius:99px;background:var(--ink);color:var(--bg);flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.quick{margin-top:12px}
+.quick button{font:inherit;font-size:14px;border:2px solid #fff;color:#fff;background:transparent;border-radius:99px;padding:6px 12px;cursor:pointer;min-height:36px}
+.quick button:hover{background:#fff;color:var(--red)}
+.ty{display:inline-block;color:#fff;font-weight:700;font-size:14px;padding:3px 12px;border-radius:99px;text-shadow:0 1px 1px #0006;white-space:nowrap;border:0;font-family:inherit;cursor:pointer}
+main .band:nth-child(even){background:var(--card)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.plate{border-radius:22px;padding:clamp(18px,3vw,30px);color:#fff;position:relative;overflow:hidden}
+.plate h2{font-size:clamp(34px,5.4vw,52px)}
+.plate .no{font-size:15px;opacity:.9}
+.plate .sub{margin:6px 0 14px;opacity:.95}
+.plate .ball{position:absolute;right:-50px;bottom:-50px;width:220px;height:220px;opacity:.16}
+.plate .ty{background:#0003!important;border:2px solid #fff8}
+.plate dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0 0}
+.plate dt{opacity:.85}.plate dd{margin:0;font-weight:500}
+.plate a{color:#fff}
+.sec h3{font-size:24px;margin:0 0 12px}
+.sec{margin-bottom:26px}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:5.5em 2.6em minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--red)}
+.bar b{text-align:right}
+.tot{margin-top:8px;font-size:15px;color:var(--mute)}.tot b{color:var(--ink);font-size:20px}
+.mx{display:grid;gap:8px}
+.mx>div{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;align-items:start}
+.mx>div>b{font-size:18px;color:var(--redd)}
+.mx .z b{color:var(--mute)}
+.evo{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.stage{display:flex;flex-direction:column;gap:8px}
+.ev{font:inherit;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;color:inherit;cursor:pointer;min-height:44px;max-width:300px}
+.ev.cur{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.ev strong{display:block;font-size:17px}
+.ev span{display:block;font-size:13px;color:var(--mute)}
+.arrow{align-self:center;font-size:22px;color:var(--mute)}
+.calc{background:var(--bg);border:2px solid var(--ink);border-radius:20px;padding:clamp(14px,2.5vw,22px)}
+.calc h3{font-size:26px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+label{font-size:14px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,select{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+.ivt{width:100%;border-collapse:collapse;font-size:15px}
+.ivt th{font-weight:500;color:var(--mute);text-align:left;padding:4px 4px;font-size:13px}
+.ivt td{padding:4px}
+.ivt td:first-child{font-weight:700;white-space:nowrap}
+.ivt input{padding:6px 8px;min-width:4.2em}
+.iv{font-weight:700;font-size:18px;white-space:nowrap}
+.iv.ok{color:var(--redd)}.iv.bad{color:var(--mute);font-size:14px;font-weight:500}
+.nup{color:var(--redd)}.ndn{color:#3b7bd8}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.btn{font:inherit;font-size:15px;background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:8px 14px;cursor:pointer;min-height:44px}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.big{font-size:clamp(30px,4vw,44px);font-family:"Black Han Sans",sans-serif;line-height:1}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px;margin:14px 0}
+.stats div{display:flex;flex-direction:column}
+.stats span{font-size:14px;opacity:.9}
+.desc{font-size:18px;max-width:60ch}
+.mons{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mons button{font:inherit;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 10px;color:inherit;cursor:pointer;min-height:44px}
+.mons small{display:block;color:var(--mute);font-size:13px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;max-width:560px}
+.vsout{margin-top:10px;font-size:18px}
+.vsout b{font-size:28px;font-family:"Black Han Sans",sans-serif;color:var(--redd)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.term{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.term.hit{border-color:var(--red)}
+.term h3{font-size:22px}
+.term .en{color:var(--mute);font-size:14px;margin:4px 0 6px}
+.term p{margin:0}
+.grid18{overflow-x:auto}
+.grid18 table{border-collapse:collapse;font-size:13px}
+.grid18 td,.grid18 th{width:30px;height:28px;text-align:center;border:1px solid var(--line);padding:0}
+.grid18 th{font-weight:500}
+.grid18 th.v{writing-mode:vertical-rl;height:58px}
+.c2{background:#e3350d;color:#fff;font-weight:700}.c5{background:light-dark(#d9e6f7,#26344a)}.c0{background:#555;color:#fff}
+#load{font-size:15px;color:var(--mute)}
+footer{font-size:14px;color:var(--mute)}
+footer a{color:inherit}
+@media(prefers-reduced-motion:no-preference){.ev,.mons button,#res button{transition:background .15s,border-color .15s}}
+@media(max-width:600px){.ivt th:nth-child(5),.ivt td:nth-child(5){display:none}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="in">
+  <h1>포켓몬 한국어 도감</h1>
+  <p>포켓몬·기술·특성·타입·용어를 한글, 영어, 초성(ㄹㅈㅁ), 도감번호로 검색하세요. 종족값, 진화 조건, 상성, 개체값 계산까지 한 화면에서 봅니다.</p>
+  <div class="sbox">
+   <input id="q" type="search" autocomplete="off" placeholder="예: 리자몽, Garchomp, 445, 10만볼트, 위협, 개체값" aria-label="검색">
+   <div id="res" role="listbox"></div>
+  </div>
+  <div class="chips quick" id="quick"></div>
+ </div>
+</header>
+<main id="main">
+ <section class="band"><div class="in"><p id="load">도감 데이터를 불러오는 중…</p></div></section>
+</main>
+<section class="band" id="glossary" style="background:var(--card)">
+ <div class="in">
+  <h2 style="font-size:clamp(28px,4vw,40px);margin-bottom:6px">용어 사전</h2>
+  <p style="margin:0 0 16px;color:var(--mute)">커뮤니티와 영어 공략에서 자주 나오는 말을 한국어 정식 명칭으로 정리했습니다. 위 검색창에서도 찾을 수 있어요.</p>
+  <div class="terms" id="terms"></div>
+ </div>
+</section>
+<footer class="band"><div class="in">
+ 데이터: <a href="https://github.com/PokeAPI/pokeapi">PokeAPI</a> 공개 데이터(한국어 공식 명칭·도감 설명)를 2026-12-21에 받아 정리. 진화 조건 문구는 이 페이지에서 한국어로 옮겨 적은 것이라 게임 내 표현과 다를 수 있습니다. 기술 위력·명중은 PokeAPI의 최신 세대 값입니다.
+</div></footer>
+<script>
+{
+const ST=['HP','공격','방어','특수공격','특수방어','스피드'];
+const TC=['#9fa19f','#ff8000','#81b9ef','#9141cb','#915121','#afa981','#91a119','#704170','#60a1b8','#e62829','#2980ef','#3fa129','#d8b000','#ef4179','#3dcef3','#5060e1','#624d4e','#ef70ef'];
+const CLS={1:'변화',2:'물리',3:'특수'};
+const TERMS=[
+ ['개체값','IV · Individual Values · 개체치','같은 포켓몬이라도 개체마다 타고나는 능력치 차이. 각 능력치마다 0~31이며 바꿀 수 없습니다(대단한 특훈으로 최대처럼 만들 수는 있음). 6개 모두 31이면 "6V".'],
+ ['노력치','EV · Effort Values','배틀·아이템으로 쌓는 추가 능력치. 능력치 하나에 최대 252, 합계 최대 510. Lv100 기준 노력치 4마다 실수치 +1 (Lv50은 8마다 +1).'],
+ ['종족값','Base Stats · 종족치','포켓몬 종류(종족)마다 정해진 기본 능력치. 리자몽은 누구든 HP 78·공격 84처럼 같습니다. 합계를 "총족값(합계)"이라고 부르기도 합니다.'],
+ ['실수치','Actual Stat · 실능력치','게임 화면에 보이는 진짜 능력치. 종족값·개체값·노력치·레벨·성격으로 계산됩니다.'],
+ ['성격','Nature','능력치 하나를 1.1배, 다른 하나를 0.9배로 만듭니다(HP 제외). 노력·온순·수줍음·변덕·성실은 변화 없음. 민트로 보정만 바꿀 수 있어요.'],
+ ['민트','Mint','먹이면 성격에 따른 능력치 보정만 해당 성격처럼 바뀝니다. 화면에 표시되는 원래 성격 이름은 그대로입니다. (소드·실드부터)'],
+ ['특성','Ability','포켓몬마다 가진 고유 능력. 예: 위협(나오면 상대 공격 하락), 부유(땅 기술 무효).'],
+ ['숨겨진 특성','Hidden Ability · 드림특성 · 숨특','일반 개체에게는 잘 나오지 않는 특별한 특성. 특성패치로 바꿀 수 있습니다.'],
+ ['자속보정','STAB · Same Type Attack Bonus','자기 타입과 같은 타입의 기술을 쓰면 위력 1.5배. 특성 적응력이면 2배.'],
+ ['효과가 굉장했다','Super effective','타입 상성 2배(이중 약점이면 4배). 반대로 "효과가 별로인 듯하다"는 0.5배, "효과가 없는 것 같다"는 0배(무효).'],
+ ['급소','Critical hit','데미지 1.5배(6세대 이후), 상대의 방어 랭크 상승과 내 공격 랭크 하락을 무시합니다.'],
+ ['랭크','Stat stages · 랭크업','배틀 중 능력치 변화 단계. -6~+6. +1은 1.5배, +2는 2배, -1은 2/3배.'],
+ ['대단한 특훈','Hyper Training','은색 병뚜껑(능력치 하나) 또는 금색 병뚜껑(전부)으로 개체값을 31처럼 취급하게 만드는 것. 작품마다 필요한 레벨이 다릅니다(Lv100 또는 Lv50 이상).'],
+ ['저지 기능','Judge · 심판 기능','박스에서 개체값을 대략 평가해 주는 기능. 31은 최고, 30은 그 다음 등급, 0은 최저로 표시됩니다.'],
+ ['0V','0 IV','특정 능력치 개체값이 0. 트릭룸 파티에서 스피드 0V, 혼란 자해를 줄이려 공격 0V를 노립니다.'],
+ ['HABCDS','H A B C D S','일본 커뮤니티식 능력치 약칭. H=HP, A=공격, B=방어, C=특수공격, D=특수방어, S=스피드. "AS 252"는 공격·스피드 노력치 252.'],
+ ['색이 다른 포켓몬','Shiny · 이로치','색이 다른 희귀 개체. 능력치는 일반과 같습니다.'],
+ ['테라스탈','Terastallize','스칼렛·바이올렛의 기믹. 테라스탈 타입으로 타입이 바뀌고, 그 타입 기술 위력이 올라갑니다.'],
+ ['다이맥스 · 거다이맥스','Dynamax · Gigantamax','소드·실드의 기믹. 3턴 동안 거대해지며 HP가 늘고 기술이 다이맥스기로 바뀝니다. 거다이맥스는 특정 포켓몬 전용 모습.'],
+ ['메가진화','Mega Evolution','메가스톤을 지닌 포켓몬이 배틀 중 한 번 더 강해진 모습으로 변하는 것. 종족값·특성·타입이 바뀔 수 있습니다.'],
+ ['우선도','Priority','기술이 먼저 나가는 순서. +1(전광석화 등)은 스피드와 상관없이 먼저, 음수는 나중에 나갑니다.'],
+ ['물리 · 특수 · 변화','Physical · Special · Status','물리기는 공격/방어, 특수기는 특수공격/특수방어로 데미지 계산. 변화기는 데미지 없이 효과만 있습니다.']
+];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho=s=>[...s].map(c=>{const k=c.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join('');
+const norm=s=>String(s).toLowerCase().replace(/[\s\-_.'’:]/g,'');
+let D=null,S={h:'',lv:50,nat:0,act:null,ev:[0,0,0,0,0,0],key:'',vs:''};
+const ty=(i,link=true)=>`<button class="ty" style="background:${TC[i]}" ${link?`data-go="t${i}"`:'tabindex="-1"'}>${esc(D.t[i])}</button>`;
+const pname=p=>p.k+(p.f?` (${p.f})`:'');
+const mult=(a,ts)=>ts.reduce((m,t)=>m*D.e[a][t-1]/100,1);
+
+/* ---------- search ---------- */
+let IDX=[];
+function buildIndex(){
+ const add=(kind,label,sub,go,keys)=>{const n=keys.map(norm);IDX.push({kind,label,sub,go,n,c:keys.map(k=>cho(norm(k)))})};
+ D.p.forEach((p,i)=>add('포켓몬',pname(p),`No.${p.n} · ${p.e}`,'p'+i,[p.k,p.f,p.k+p.f,p.e,String(p.n)]));
+ D.m.forEach((m,i)=>add('기술',m[0],`${D.t[m[2]]} · ${CLS[m[3]]}${m[4]?' · 위력 '+m[4]:''}`,'m'+i,[m[0],m[1]]));
+ D.a.forEach((a,i)=>add('특성',a[0],a[1],'a'+i,[a[0],a[1]]));
+ D.t.forEach((t,i)=>add('타입',t+' 타입','상성표','t'+i,[t,t+'타입']));
+ TERMS.forEach((t,i)=>add('용어',t[0],t[1],'g'+i,[t[0],...t[1].split('·')]));
+}
+function search(q){
+ const n=norm(q),c=cho(n);if(!n)return[];
+ const isCho=/^[ㄱ-ㅎ]+$/.test(n);
+ const out=[];
+ for(const it of IDX){
+  let s=0;
+  it.n.forEach((k,j)=>{if(!k)return;
+   if(k===n)s=Math.max(s,100);else if(k.startsWith(n))s=Math.max(s,70-k.length/10);else if(n.length>1&&k.includes(n))s=Math.max(s,40-k.length/10);
+   if(isCho){const ck=it.c[j];if(ck===c)s=Math.max(s,90);else if(ck.startsWith(c))s=Math.max(s,60);else if(c.length>1&&ck.includes(c))s=Math.max(s,30)}
+  });
+  if(s){if(it.kind==='포켓몬'&&it.label.includes('('))s-=5;out.push([s,it])}
+ }
+ return out.sort((a,b)=>b[0]-a[0]).slice(0,40).map(x=>x[1]);
+}
+let hits=[],sel=0;
+function showRes(){
+ const r=$('res');hits=search($('q').value);sel=0;
+ if(!hits.length){r.innerHTML=$('q').value.trim()?'<button disabled>검색 결과가 없습니다</button>':'';r.classList.toggle('on',!!$('q').value.trim());return}
+ r.innerHTML=hits.map((h,i)=>`<button role="option" data-i="${i}" class="${i?'':'sel'}"><span class="kind">${h.kind}</span>${esc(h.label)}<small>${esc(h.sub)}</small></button>`).join('');
+ r.classList.add('on');
+}
+function pick(h){$('res').classList.remove('on');go(h.go)}
+function go(h){if(location.hash==='#'+h)render();else location.hash=h}
+
+/* ---------- stat math ---------- */
+const natMod=(ni,si)=>{const n=D.n[ni];if(!n||n[2]===n[3])return 1;return n[2]-1===si?1.1:n[3]-1===si?0.9:1};
+function stat(p,si,iv,ev,lv,nm){
+ if(si===0){if(p.n===292)return 1;return Math.floor((2*p.s[0]+iv+Math.floor(ev/4))*lv/100)+lv+10}
+ return Math.floor((Math.floor((2*p.s[si]+iv+Math.floor(ev/4))*lv/100)+5)*nm);
+}
+function ivRange(p,si,act,ev,lv,ni){
+ const r=[];for(let iv=0;iv<32;iv++)if(stat(p,si,iv,ev,lv,natMod(ni,si))===act)r.push(iv);return r;
+}
+
+/* ---------- views ---------- */
+const ball=`<svg class="ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="8"/><path d="M4 50h92" stroke="#fff" stroke-width="8"/><circle cx="50" cy="50" r="14" fill="none" stroke="#fff" stroke-width="8"/></svg>`;
+function band(html){return `<section class="band"><div class="in">${html}</div></section>`}
+function defMatrix(ts){
+ const g={4:[],2:[],0.5:[],0.25:[],0:[]};
+ D.t.forEach((_,a)=>{const m=mult(a,ts);if(m!==1)(g[m]||(g[m]=[])).push(a)});
+ const rows=[[4,'4배'],[2,'2배'],[0.5,'0.5배'],[0.25,'0.25배'],[0,'무효']].filter(([k])=>g[k].length);
+ return `<div class="mx">${rows.map(([k,l])=>`<div class="${k<1?'z':''}"><b>${l}</b><div class="chips">${g[k].map(a=>ty(a)).join('')}</div></div>`).join('')}</div>`;
+}
+function evoChain(sid){
+ const v=D.v[sid];if(!v)return'';
+ const ch=v[0],members=Object.entries(D.v).filter(([,x])=>x[0]===ch).map(([k,x])=>({id:+k,from:x[1],c:x[2]}));
+ if(members.length<2)return '<p>진화하지 않는 포켓몬입니다.</p>';
+ const pIdx=id=>D.p.findIndex(p=>p.n===id&&!p.f);
+ const card=m=>{const i=pIdx(m.id),p=D.p[i];return `<button class="ev ${m.id===sid?'cur':''}" data-go="p${i}"><strong>${esc(p.k)}</strong>${m.c.length?m.c.map(c=>`<span>${esc(c)}</span>`).join(''):'<span>기본 형태</span>'}</button>`};
+ const stages=[];let cur=members.filter(m=>!m.from||!members.some(x=>x.id===m.from));
+ while(cur.length){stages.push(cur);const ids=cur.map(m=>m.id);cur=members.filter(m=>ids.includes(m.from))}
+ return `<div class="evo">${stages.map((s,i)=>(i?'<span class="arrow" aria-hidden="true">→</span>':'')+`<div class="stage">${s.map(card).join('')}</div>`).join('')}</div>`;
+}
+function pokeView(i){
+ const p=D.p[i];if(!p)return home();
+ const key='p'+i;
+ if(S.key!==key){S.key=key;S.act=p.s.map((_,si)=>stat(p,si,31,0,S.lv,natMod(S.nat,si)));S.ev=[0,0,0,0,0,0];S.sample=true}
+ const tot=p.s.reduce((a,b)=>a+b,0);
+ const forms=D.p.map((x,j)=>[x,j]).filter(([x,j])=>x.n===p.n&&j!==i);
+ const abil=p.a.map(([n,h])=>{const ai=D.a.findIndex(a=>a[0]===n);return `<a href="#a${ai}">${esc(n)}</a>${h?' (숨겨진 특성)':''}`}).join(', ');
+ const html=band(`<div class="hero">
+  <div>
+   <div class="plate" style="background:linear-gradient(135deg,${TC[p.t[0]-1]},${TC[(p.t[1]||p.t[0])-1]})">${ball}
+    <div class="no">No.${String(p.n).padStart(4,'0')} · ${esc(p.e)}</div>
+    <h2>${esc(p.k)}</h2>
+    <div class="sub">${p.f?esc(p.f)+' · ':''}${esc(p.g)}</div>
+    <div class="chips">${p.t.map(t=>ty(t-1)).join('')}</div>
+    <dl><dt>특성</dt><dd>${abil||'-'}</dd><dt>키 / 몸무게</dt><dd>${(p.h/10).toFixed(1)} m / ${(p.w/10).toFixed(1)} kg</dd>
+    ${forms.length?`<dt>다른 모습</dt><dd>${forms.map(([x,j])=>`<a href="#p${j}">${esc(x.f||x.k)}</a>`).join(', ')}</dd>`:''}</dl>
+   </div>
+   <div class="sec" style="margin-top:22px"><h3>종족값</h3>
+    <div class="bars">${p.s.map((v,si)=>`<div class="bar"><span>${ST[si]}</span><b>${v}</b><i style="width:${Math.min(100,v/2.55)}%;background:${v>=120?'var(--red)':v>=80?'#f08a24':'#e7b400'}"></i></div>`).join('')}</div>
+    <div class="tot">합계 <b>${tot}</b></div>
+   </div>
+  </div>
+  <div class="calc" id="calc"></div>
+ </div>`)+band(`<div class="sec"><h3>진화</h3>${evoChain(p.n)}</div>`)+band(`<div class="sec"><h3>받는 데미지 배율 (방어 상성)</h3>${defMatrix(p.t)}<p class="hint">표시되지 않은 타입은 1배입니다. 특성(부유·저수 등)은 반영하지 않았습니다.</p></div>`);
+ return html;
+}
+function calcHTML(){
+ const p=D.p[+S.key.slice(1)];
+ const rows=p.s.map((_,si)=>{
+  const nm=natMod(S.nat,si),r=ivRange(p,si,+S.act[si],+S.ev[si],+S.lv,S.nat);
+  const lo=stat(p,si,0,0,+S.lv,nm),hi=stat(p,si,31,252,+S.lv,nm);
+  const ivs=r.length?`<span class="iv ok">${r[0]===r[r.length-1]?r[0]:r[0]+'–'+r[r.length-1]}</span>`:`<span class="iv bad">맞는 값 없음</span>`;
+  return `<tr><td class="${nm>1?'nup':nm<1?'ndn':''}">${ST[si]}${nm>1?' ▲':nm<1?' ▼':''}</td><td><input id="act${si}" data-a="${si}" type="number" inputmode="numeric" min="1" value="${esc(S.act[si])}" aria-label="${ST[si]} 실수치"></td><td><input id="ev${si}" data-e="${si}" type="number" inputmode="numeric" min="0" max="252" step="4" value="${esc(S.ev[si])}" aria-label="${ST[si]} 노력치"></td><td>${ivs}</td><td style="color:var(--mute);font-size:13px">${lo}–${hi}</td></tr>`;
+ }).join('');
+ const evs=S.ev.reduce((a,b)=>a+(+b||0),0);
+ return `<h3>개체값 계산기</h3>
+ <p class="hint" style="margin-top:6px">게임 화면의 실수치와 노력치를 넣으면 가능한 개체값(0~31)을 찾아 줍니다.${S.sample?' 지금은 개체값 31·노력치 0으로 계산한 예시 값입니다.':''}</p>
+ <div class="row" style="display:grid;grid-template-columns:minmax(0,.6fr) minmax(0,1.4fr);">
+  <label>레벨<input id="lv" type="number" min="1" max="100" value="${esc(S.lv)}"></label>
+  <label>성격<select id="nat">${D.n.map((n,k)=>`<option value="${k}" ${k==S.nat?'selected':''}>${esc(n[0])} (${esc(n[1])})${n[2]!==n[3]?` ${ST[n[2]-1]}▲ ${ST[n[3]-1]}▼`:' 보정 없음'}</option>`).join('')}</select></label>
+ </div>
+ <table class="ivt"><thead><tr><th>능력치</th><th>실수치</th><th>노력치</th><th>개체값</th><th>가능 범위</th></tr></thead><tbody>${rows}</tbody></table>
+ <p class="hint">노력치 합계 ${evs} / 510${evs>510?' — 510을 넘었어요':''}. "가능 범위"는 이 레벨·성격에서 개체값 0·노력치 0 ~ 개체값 31·노력치 252일 때의 실수치입니다. 범위가 넓게 나오면 레벨을 올린 뒤 다시 계산하면 좁혀집니다.</p>
+ <div class="row"><button class="btn alt" id="max">6V·노력치 0으로 채우기</button><button class="btn alt" id="clr">실수치 지우기</button></div>`;
+}
+function drawCalc(){const c=$('calc');if(!c)return;const f=document.activeElement?.id;c.innerHTML=calcHTML();if(f&&$(f)){const e=$(f);e.focus();if(e.type==='number'){const v=e.value;e.value='';e.value=v}}}
+function moveView(i){
+ const m=D.m[i];if(!m)return home();
+ const g={2:[],0.5:[],0:[]};
+ D.t.forEach((_,t)=>{const x=D.e[m[2]][t]/100;if(x!==1)g[x].push(t)});
+ const hitTypes=m[3]===1?'<p>변화 기술이라 타입 상성 배율이 데미지에 적용되지 않습니다.</p>':
+  `<div class="mx">${[[2,'2배','효과가 굉장했다'],[0.5,'0.5배','효과가 별로인 듯하다'],[0,'0배','효과가 없는 것 같다']].filter(([k])=>g[k].length).map(([k,l])=>`<div class="${k<1?'z':''}"><b>${l}</b><div class="chips">${g[k].map(t=>ty(t)).join('')}</div></div>`).join('')}</div>
+  <p class="hint">위 목록에 없는 타입은 1배입니다. 상대가 이중 타입이면 곱합니다(2배×2배=4배).</p>`;
+ return band(`<div class="hero"><div>
+  <div class="plate" style="background:${TC[m[2]]}">${ball}
+   <div class="no">기술 · ${esc(m[1])}</div><h2>${esc(m[0])}</h2>
+   <div class="sub"></div><div class="chips">${ty(m[2])}<span class="ty" style="background:#0003">${CLS[m[3]]}</span></div>
+   <div class="stats"><div><span>위력</span><b class="big">${m[4]||'-'}</b></div><div><span>명중</span><b class="big">${m[5]||'-'}</b></div><div><span>PP</span><b class="big">${m[6]}</b></div>${m[7]?`<div><span>우선도</span><b class="big">${m[7]>0?'+':''}${m[7]}</b></div>`:''}</div>
+  </div>
+  <p class="desc" style="margin-top:18px">${esc(m[8]||'설명 데이터가 없습니다.')}${m[9]&&m[9]<100?` <span style="color:var(--mute)">(추가 효과 확률 ${m[9]}%)</span>`:''}</p>
+ </div><div>
+  <div class="sec"><h3>이 기술이 어느 타입에 잘 듣나</h3>${hitTypes}</div>
+  ${m[3]===1?'':`<div class="sec calc"><h3>누구에게 몇 배?</h3>
+   <div class="vs"><label>상대 포켓몬<input id="vs" list="vsl" value="${esc(S.vs)}" placeholder="예: 한카리아스"></label></div>
+   <datalist id="vsl">${D.p.filter(p=>!p.f).map(p=>`<option value="${esc(p.k)}">`).join('')}</datalist>
+   <div class="vsout" id="vsout"></div></div>`}
+ </div></div>`);
+}
+function vsCalc(){
+ const o=$('vsout');if(!o)return;const m=D.m[+location.hash.slice(2)];
+ const n=norm(S.vs);if(!n){o.innerHTML='<span class="hint">상대 이름을 넣으면 이 기술의 타입 상성 배율을 계산합니다.</span>';return}
+ const ps=D.p.filter(p=>norm(p.k)===n||norm(pname(p))===n||norm(p.e)===n);
+ if(!ps.length){o.innerHTML='<span class="hint">그 이름의 포켓몬을 찾지 못했어요.</span>';return}
+ o.innerHTML=ps.slice(0,6).map(p=>{const x=mult(m[2],p.t);return `<div>${esc(pname(p))} ${p.t.map(t=>ty(t-1)).join(' ')} → <b>${x}배</b> ${x>1?'효과가 굉장했다':x===0?'효과가 없다':x<1?'효과가 별로':'보통'}</div>`}).join('')+'<p class="hint">특성(부유, 타오르는불꽃 등)과 테라스탈은 반영하지 않았습니다.</p>';
+}
+function abilView(i){
+ const a=D.a[i];if(!a)return home();
+ const ms=D.p.map((p,j)=>[p,j,p.a.find(x=>x[0]===a[0])]).filter(x=>x[2]);
+ return band(`<div class="plate" style="background:#3a3a46;max-width:820px">${ball}<div class="no">특성 · ${esc(a[1])}</div><h2>${esc(a[0])}</h2><p class="desc" style="margin:12px 0 0">${esc(a[2]||'설명 데이터가 없습니다.')}</p></div>`)+
+  band(`<div class="sec"><h3>이 특성을 가진 포켓몬 (${ms.length})</h3><div class="mons">${ms.map(([p,j,x])=>`<button data-go="p${j}">${esc(pname(p))}<small>No.${p.n}${x[1]?' · 숨겨진 특성':''}</small></button>`).join('')||'<p>없음</p>'}</div></div>`);
+}
+function typeView(i){
+ if(!D.t[i])return home();
+ const att={2:[],0.5:[],0:[]},def={2:[],0.5:[],0:[]};
+ D.t.forEach((_,t)=>{const a=D.e[i][t]/100,d=D.e[t][i]/100;if(a!==1)att[a].push(t);if(d!==1)def[d].push(t)});
+ const blk=(g,ls)=>`<div class="mx">${ls.filter(([k])=>g[k].length).map(([k,l])=>`<div class="${k<1?'z':''}"><b>${l}</b><div class="chips">${g[k].map(t=>ty(t)).join('')}</div></div>`).join('')}</div>`;
+ return band(`<div class="hero"><div class="plate" style="background:${TC[i]}">${ball}<div class="no">타입</div><h2>${esc(D.t[i])} 타입</h2>
+  <p class="sub">${D.p.filter(p=>!p.f&&p.t.includes(i+1)).length}종의 포켓몬이 이 타입을 가집니다.</p></div>
+  <div><div class="sec"><h3>${esc(D.t[i])} 기술로 공격할 때</h3>${blk(att,[[2,'2배'],[0.5,'0.5배'],[0,'무효']])}</div>
+  <div class="sec"><h3>${esc(D.t[i])} 타입이 맞을 때</h3>${blk(def,[[2,'약점 2배'],[0.5,'반감 0.5배'],[0,'무효']])}</div></div></div>`)+band(chart());
+}
+function chart(){
+ return `<div class="sec"><h3>전체 타입 상성표</h3><p class="hint" style="margin:0 0 10px">세로가 공격 기술 타입, 가로가 맞는 포켓몬 타입. 빨강 2배 · 파랑 0.5배 · 회색 무효.</p><div class="grid18"><table><tr><th></th>${D.t.map((t,j)=>`<th class="v" style="color:${TC[j]}">${esc(t)}</th>`).join('')}</tr>${D.t.map((t,a)=>`<tr><th style="color:${TC[a]};text-align:right;padding-right:6px;white-space:nowrap">${esc(t)}</th>${D.t.map((_,d)=>{const x=D.e[a][d];return `<td class="${x===200?'c2':x===50?'c5':x===0?'c0':''}">${x===200?'2':x===50?'½':x===0?'0':''}</td>`}).join('')}</tr>`).join('')}</table></div></div>`;
+}
+function home(){
+ return band(`<h2 style="font-size:clamp(28px,4vw,40px)">무엇을 찾을까요?</h2><p>위 검색창에 이름을 넣거나 아래에서 고르세요. 포켓몬을 열면 종족값·진화·상성과 함께 개체값 계산기가 나옵니다.</p>`)+band(chart());
+}
+function render(){
+ const h=location.hash.slice(1),k=h[0],i=+h.slice(1);
+ let html;
+ if(k==='p')html=pokeView(i);else if(k==='m')html=moveView(i);else if(k==='a')html=abilView(i);else if(k==='t')html=typeView(i);
+ else if(k==='g'){html=home();setTimeout(()=>{const e=document.querySelector(`.term[data-i="${i}"]`);document.querySelectorAll('.term').forEach(t=>t.classList.toggle('hit',t===e));e?.scrollIntoView({block:'center'})},0)}
+ else html=home();
+ $('main').innerHTML=html;drawCalc();vsCalc();
+ if(k!=='g')window.scrollTo(0,0);
+ snap();
+}
+function snap(){S.h=location.hash;window.claude?.hot?.snapshot?.(()=>({...S,q:$('q').value}))}
+
+/* ---------- events ---------- */
+$('q').addEventListener('input',showRes);
+$('q').addEventListener('focus',()=>{if($('q').value.trim())showRes()});
+$('q').addEventListener('keydown',e=>{
+ const b=[...$('res').querySelectorAll('button[data-i]')];
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!b.length)return;sel=(sel+(e.key==='ArrowDown'?1:-1)+b.length)%b.length;b.forEach((x,j)=>x.classList.toggle('sel',j===sel));b[sel].scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'){if(hits[sel])pick(hits[sel])}
+ else if(e.key==='Escape')$('res').classList.remove('on');
+});
+$('res').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)pick(hits[+b.dataset.i])});
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.sbox'))$('res').classList.remove('on');
+ const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+ if(e.target.id==='max'){const p=D.p[+S.key.slice(1)];S.ev=[0,0,0,0,0,0];S.act=p.s.map((_,si)=>stat(p,si,31,0,+S.lv,natMod(S.nat,si)));S.sample=false;drawCalc();snap()}
+ if(e.target.id==='clr'){S.act=['','','','','',''];S.sample=false;drawCalc();snap()}
+});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='lv'){S.lv=Math.max(1,Math.min(100,+t.value||1));S.sample=false;if(t.value!=='')drawCalc()}
+ else if(t.dataset.a!=null){S.act[+t.dataset.a]=t.value;S.sample=false;drawCalc()}
+ else if(t.dataset.e!=null){S.ev[+t.dataset.e]=t.value;S.sample=false;drawCalc()}
+ else if(t.id==='vs'){S.vs=t.value;vsCalc()}
+ else return;
+ snap();
+});
+document.addEventListener('change',e=>{if(e.target.id==='nat'){S.nat=+e.target.value;S.sample=false;drawCalc();snap()}});
+addEventListener('hashchange',render);
+addEventListener('claude:export',e=>e.detail.setRows('#terms',TERMS.map(t=>({'용어':t[0],'영어·다른 이름':t[1],'설명':t[2]}))));
+
+/* ---------- boot ---------- */
+$('terms').innerHTML=TERMS.map((t,i)=>`<div class="term" data-i="${i}"><h3>${esc(t[0])}</h3><div class="en">${esc(t[1])}</div><p>${esc(t[2])}</p></div>`).join('');
+async function load(){
+ const r=await fetch('data.json');const rd=r.body.getReader();let got=0,parts=[];
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;const l=$('load');if(l)l.textContent=`도감 데이터를 불러오는 중… ${Math.round(got/1024)} KB`}
+ const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+ return JSON.parse(new TextDecoder().decode(buf));
+}
+function start(saved){
+ load().then(d=>{
+  D=d;buildIndex();
+  if(saved&&saved.key)Object.assign(S,saved);
+  if(saved?.q)$('q').value=saved.q;
+  const pick=n=>'p'+D.p.findIndex(p=>p.k===n&&!p.f);
+  $('quick').innerHTML=[['리자몽',pick('리자몽')],['한카리아스',pick('한카리아스')],['이브이',pick('이브이')],['10만볼트','m'+D.m.findIndex(m=>m[0]==='10만볼트')],['위협','a'+D.a.findIndex(a=>a[0]==='위협')],['드래곤 타입','t15'],['개체값','g0']].map(([l,g])=>`<button data-go="${g}">${esc(l)}</button>`).join('');
+  if(!location.hash)history.replaceState(null,'',saved?.h||'#'+pick('리자몽').slice(0));
+  render();
+ }).catch(err=>{const l=$('load');if(l)l.textContent='데이터를 불러오지 못했습니다: '+err.message});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
